@@ -1,7 +1,7 @@
 'use strict';
 
-var SUPABASE_URL = 'https://qojnmnplzoybzwhxgryq.supabase.co';
-var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFvam5tbnBsem95Ynp3aHhncnlxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4MjkxMjAsImV4cCI6MjA5NDQwNTEyMH0.wLmLr45Zj5QG9kawhbKWhKLdIkwJX924dR0AQDqc2E8';
+var SUPABASE_URL = 'https://epsxtrrqpxxvijalfphx.supabase.co';
+var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVwc3h0cnJxcHh4dmlhamxmcGh4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4NzYyMzksImV4cCI6MjA5NDQ1MjIzOX0.mDA98iCjkhfg5lhxCHaOVzqJBIg17Bh-QIB4U-QkIYs';
 var _supabaseReady = false;
 
 window.addEventListener('error', function(e) {
