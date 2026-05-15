@@ -1,0 +1,27 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+
+# Runtime data
+memory.db
+*.db*
+*.sqlite
+*.pid
+
+# Secrets
+.env
+.env.*
+**/audit-status.json
+**/swarm-state.json
+**/daemon.pid
+
+# Logs
+*.log
+logs/
+
+# Node
+node_modules/
