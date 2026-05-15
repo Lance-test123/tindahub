@@ -137,7 +137,6 @@ npx @claude-flow/cli@latest hooks worker dispatch --trigger audit
 **Security**: `security-architect`, `security-auditor`
 **Performance**: `performance-engineer`, `perf-analyzer`
 **Coordination**: `hierarchical-coordinator`, `mesh-coordinator`, `adaptive-coordinator`
-**GitHub**: `pr-manager`, `code-review-swarm`, `issue-tracker`, `release-manager`
 
 Any string works as a custom agent type.
 

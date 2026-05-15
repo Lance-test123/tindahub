@@ -36,7 +36,6 @@
   <nav class="top-nav">
     <a class="tnav active" id="tnav-home"    onclick="switchPage('home',this)">Home</a>
     <a class="tnav"        id="tnav-orders"  onclick="switchPage('orders',this)">Orders</a>
-    <a class="tnav"        id="tnav-admin"   onclick="switchPage('orders',this)" style="display:none">Admin</a>
     <a class="tnav"        id="tnav-chat"    onclick="switchPage('chat',this)">Chat</a>
     <a class="tnav"        id="tnav-account" onclick="switchPage('account',this)">Account</a>
   </nav>
@@ -331,7 +330,6 @@
 
 <div id="toast" class="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js"></script>
-<script>window.__sbLoaded = true; console.log('supabase-js loaded, createClient:', typeof window.supabase?.createClient);</script>
 <script src="tindahub.js"></script>
 </body>
 </html>

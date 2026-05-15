@@ -1,7 +1,7 @@
 'use strict';
 
-var SUPABASE_URL = 'https://epsxtrrqpxxvijalfphx.supabase.co';
-var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVwc3h0cnJxcHh4dmlhamxmcGh4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4NzYyMzksImV4cCI6MjA5NDQ1MjIzOX0.mDA98iCjkhfg5lhxCHaOVzqJBIg17Bh-QIB4U-QkIYs';
+var SUPABASE_URL = 'https://tmvipzqlqtgtfzcyjifr.supabase.co';
+var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRtdmlwenFscXRndGZ6Y3lqaWZyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4ODA1NjQsImV4cCI6MjA5NDQ1NjU2NH0.tPDGdOjInCrCZJdxsnR2CPJiOEyriSK6pD4Xs7Htv-w';
 var _supabaseReady = false;
 
 window.addEventListener('error', function(e) {
@@ -16,20 +16,66 @@ function sb() {
 }
 
 function initSupabase() {
-  if (window.supabaseClient) return Promise.resolve();
   try {
+    if (!window.supabase || !window.supabase.createClient) {
+      console.warn('supabase-js not loaded');
+      _supabaseReady = false;
+      return;
+    }
     window.supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: false, flowType: 'implicit' },
       realtime: { params: { eventsPerSecond: 10 } }
     });
     _supabaseReady = true;
+    console.log('Supabase client initialized, ready:', _supabaseReady);
   } catch (e) {
     console.warn('Supabase init failed:', e);
+    _supabaseReady = false;
   }
-  return Promise.resolve();
 }
 
+var STALLS_DATA = [
+  { id: 1, name: "Manong Bert's Fish Stall", description: 'Fresh seafood from Bohol Strait', area: 'Causeway Seafood Market', category: 'Fish' },
+  { id: 2, name: "Aling Nena's Veggies", description: 'Farm-fresh vegetables daily', area: 'Cogon', category: 'Vegetables' },
+  { id: 3, name: "Kuya Jun's Meat Shop", description: 'Freshly butchered pork and chicken', area: 'Dampas', category: 'Meat' },
+  { id: 4, name: 'NFA Rice Station Tagbilaran', description: 'Affordable rice for everyone', area: 'Poblacion', category: 'Rice' },
+  { id: 5, name: "Inday's Kakanin", description: 'Traditional Bohol rice cakes and sweets', area: 'Tagbilaran City Central Public Market', category: 'Kakanin' }
+];
 
+var PRODUCTS_DATA = [
+  { id: 1, stall_id: 1, name: 'Bangus', category: 'Fish', price: 160, unit: 'kg', freshness_score: 95, stock_qty: 50, is_featured: true, rating_avg: 4.8, total_reviews: 220 },
+  { id: 2, stall_id: 1, name: 'Tilapia', category: 'Fish', price: 120, unit: 'kg', freshness_score: 90, stock_qty: 30, is_featured: true, rating_avg: 4.8, total_reviews: 220 },
+  { id: 3, stall_id: 1, name: 'Galunggong', category: 'Fish', price: 200, unit: 'kg', freshness_score: 88, stock_qty: 20, is_featured: false, rating_avg: 4.8, total_reviews: 220 },
+  { id: 4, stall_id: 1, name: 'Hipon', category: 'Fish', price: 320, unit: 'kg', freshness_score: 93, stock_qty: 12, is_featured: true, rating_avg: 4.8, total_reviews: 220 },
+  { id: 5, stall_id: 2, name: 'Pechay Tagalog', category: 'Vegetables', price: 35, unit: 'bundle', freshness_score: 92, stock_qty: 250, is_featured: true, rating_avg: 4.6, total_reviews: 180 },
+  { id: 6, stall_id: 2, name: 'Kamatis', category: 'Vegetables', price: 60, unit: 'kg', freshness_score: 85, stock_qty: 160, is_featured: false, rating_avg: 4.6, total_reviews: 180 },
+  { id: 7, stall_id: 2, name: 'Talbos ng Kamote', category: 'Vegetables', price: 20, unit: 'bundle', freshness_score: 91, stock_qty: 220, is_featured: true, rating_avg: 4.6, total_reviews: 180 },
+  { id: 8, stall_id: 2, name: 'Sitaw', category: 'Vegetables', price: 40, unit: 'bundle', freshness_score: 89, stock_qty: 120, is_featured: false, rating_avg: 4.6, total_reviews: 180 },
+  { id: 9, stall_id: 3, name: 'Pork Liempo', category: 'Meat', price: 280, unit: 'kg', freshness_score: 80, stock_qty: 45, is_featured: true, rating_avg: 4.7, total_reviews: 155 },
+  { id: 10, stall_id: 3, name: 'Chicken Wings', category: 'Meat', price: 180, unit: 'kg', freshness_score: 85, stock_qty: 60, is_featured: false, rating_avg: 4.7, total_reviews: 155 },
+  { id: 11, stall_id: 4, name: 'Sinandomeng Rice', category: 'Rice', price: 52, unit: 'kg', freshness_score: 75, stock_qty: 340, is_featured: true, rating_avg: 4.5, total_reviews: 200 },
+  { id: 12, stall_id: 4, name: 'Dinorado Rice', category: 'Rice', price: 58, unit: 'kg', freshness_score: 75, stock_qty: 200, is_featured: false, rating_avg: 4.5, total_reviews: 200 },
+  { id: 13, stall_id: 5, name: 'Native Eggs', category: 'Eggs', price: 8, unit: 'pc', freshness_score: 82, stock_qty: 200, is_featured: false, rating_avg: 4.9, total_reviews: 95 },
+  { id: 14, stall_id: 5, name: 'Native Banana', category: 'Fruits', price: 30, unit: 'kop', freshness_score: 88, stock_qty: 315, is_featured: false, rating_avg: 4.9, total_reviews: 95 },
+  { id: 15, stall_id: 5, name: 'Bibingka', category: 'Kakanin', price: 35, unit: 'pc', freshness_score: 90, stock_qty: 80, is_featured: true, rating_avg: 4.9, total_reviews: 95 },
+  { id: 16, stall_id: 5, name: 'Puto', category: 'Kakanin', price: 25, unit: 'pc', freshness_score: 92, stock_qty: 120, is_featured: false, rating_avg: 4.9, total_reviews: 95 },
+  { id: 17, stall_id: 1, name: 'Squid', category: 'Fish', price: 240, unit: 'kg', freshness_score: 87, stock_qty: 25, is_featured: false, rating_avg: 4.8, total_reviews: 220 },
+  { id: 18, stall_id: 3, name: 'Pork Tadyang', category: 'Meat', price: 310, unit: 'kg', freshness_score: 82, stock_qty: 30, is_featured: false, rating_avg: 4.7, total_reviews: 155 },
+  { id: 19, stall_id: 2, name: 'Sayote', category: 'Vegetables', price: 25, unit: 'kg', freshness_score: 90, stock_qty: 180, is_featured: false, rating_avg: 4.6, total_reviews: 180 },
+  { id: 20, stall_id: 5, name: 'Cassava Cake', category: 'Kakanin', price: 40, unit: 'pc', freshness_score: 88, stock_qty: 60, is_featured: true, rating_avg: 4.9, total_reviews: 95 }
+];
+
+var TICKER_DATA = [
+  'Fresh Bangus at P160/kg \u00b7 Manong Bert\'s Stall, Causeway Seafood Market',
+  'Pechay Tagalog at P35/bundle \u00b7 Aling Nena\'s Veggies, Cogon',
+  'Fast delivery within Tagbilaran City \u00b7 Order now!',
+  'Sinandomeng Rice at P52/kg \u00b7 NFA Rice Station',
+  'Pork Liempo at P280/kg \u00b7 Kuya Jun\'s Meat Shop, Dampas',
+  'New products added daily \u00b7 Check Fresh Picks!',
+  'Booy Night Market now open \u00b7 New stalls available!',
+  'Cassava Cake at P40/pc \u00b7 Inday\'s Kakanin, Tagbilaran City Central Public Market',
+  'Free pickup for all orders at Tagbilaran Public Market'
+];
 
 var LOCATIONS = [
   'Tagbilaran City','Rajah Sikatuna Ave Cor H Zamora St, Cor Alfonso L. Uy St, Dampas Dist, Tagbilaran City, 6300 Bohol','Cogon, Tagbilaran',
@@ -94,7 +140,7 @@ var allProducts = [], selectedProduct = null, qty = 1, activeCategory = 'all';
 var cartItems = [], cartCount = 0, user = null, userProfile = null;
 var toastTimer = null, progressTimer = null, searchDebounce = null;
 var deliveryMode = 'pickup', activePage = 'home';
-var activeChat = null, chatUnsub = null;
+var activeChat = null, chatUnsub = null, _nextOrderId = 1, _nextConvId = 1, _nextMsgId = 1;
 
 function normalizeCategoryKey(c) { return String(c).toLowerCase().trim(); }
 function normalizeProductKey(n) { return String(n).toLowerCase().trim(); }
@@ -158,8 +204,6 @@ function animCount(el, target) {
   }, 40);
 }
 
-
-
 function switchPage(page, navEl) {
   activePage = page;
   var tnavs = document.querySelectorAll('.tnav');
@@ -184,25 +228,24 @@ function setGreeting() {
   if (el) el.textContent = g + '! What do you need from palengke today?';
 }
 
-async function loadProducts() {
+function loadProducts() {
   progressStart();
   document.getElementById('freshGrid').innerHTML = '<div class="skeleton sk-card"></div><div class="skeleton sk-card"></div>';
   document.getElementById('deliveryGrid').innerHTML = '<div class="skeleton sk-row"></div><div class="skeleton sk-row"></div><div class="skeleton sk-row"></div><div class="skeleton sk-row"></div>';
-  try {
-    var res = await sb().from('products').select('*, stalls(id, name, area)').order('id');
-    if (!res.error && res.data) {
-      allProducts = res.data.map(function(p) {
-        return {
-          product_id: p.id, product_name: p.name, category: p.category,
-          price: parseFloat(p.price), unit: p.unit, freshness_score: p.freshness_score,
-          stock_qty: p.stock_qty, is_featured: p.is_featured ? 1 : 0,
-          emoji: '', stall_name: (p.stalls && p.stalls.name) || '', stall_id: p.stall_id,
-          rating_avg: parseFloat(p.rating_avg), total_reviews: p.total_reviews,
-          area: (p.stalls && p.stalls.area) || ''
-        };
-      });
+  allProducts = PRODUCTS_DATA.map(function(p) {
+    var stall = null;
+    for (var i = 0; i < STALLS_DATA.length; i++) {
+      if (STALLS_DATA[i].id === p.stall_id) { stall = STALLS_DATA[i]; break; }
     }
-  } catch (e) { console.warn('loadProducts error:', e); }
+    return {
+      product_id: p.id, product_name: p.name, category: p.category,
+      price: p.price, unit: p.unit, freshness_score: p.freshness_score,
+      stock_qty: p.stock_qty, is_featured: p.is_featured ? 1 : 0,
+      emoji: '', stall_name: (stall && stall.name) || '', stall_id: p.stall_id,
+      rating_avg: p.rating_avg, total_reviews: p.total_reviews,
+      area: (stall && stall.area) || ''
+    };
+  });
   progressDone();
   var stallCount = 0;
   var seen = {};
@@ -261,7 +304,12 @@ function renderDelivery(products) {
   document.getElementById('deliveryGrid').innerHTML = html;
 }
 
-function loadSelectedProduct(p) {
+function getLocalReviews(productId) {
+  var all = JSON.parse(localStorage.getItem('th_reviews') || '[]');
+  return all.filter(function(r) { return r.product_id === productId; }).sort(function(a, b) { return new Date(b.created_at) - new Date(a.created_at); });
+}
+
+async function loadSelectedProduct(p) {
   if (typeof p === 'string') { try { p = JSON.parse(p); } catch (e) { return; } }
   if (!p) return;
   selectedProduct = p;
@@ -275,11 +323,25 @@ function loadSelectedProduct(p) {
     '<div class="skeleton" style="height:74px;margin-top:8px"></div>' +
     '<div class="skeleton" style="height:44px;margin-top:8px"></div></div>';
   setTimeout(async function() {
-    try {
-      var reviews = [];
-      var rres = await sb().from('reviews').select('*').eq('product_id', p.product_id).order('created_at', { ascending: false }).limit(10);
-      if (!rres.error && rres.data) reviews = rres.data;
-      var rv = reviews.map(function(r) {
+    var reviews = [];
+    if (_supabaseReady && window.supabaseClient) {
+      try {
+        var rres = await sb().from('reviews').select('*, profiles!inner(full_name)').eq('product_id', p.product_id).order('created_at', { ascending: false }).limit(10);
+        if (rres.data) {
+          reviews = rres.data.map(function(r) {
+            return {
+              full_name: r.profiles ? r.profiles.full_name : 'Guest',
+              rating: r.rating,
+              comment: r.comment || '',
+              time: r.created_at ? new Date(r.created_at).toLocaleDateString() : ''
+            };
+          });
+        }
+      } catch (e) { console.warn('Supabase reviews failed:', e); }
+    }
+    if (reviews.length === 0) {
+      var localReviews = getLocalReviews(p.product_id);
+      reviews = localReviews.map(function(r) {
         return {
           full_name: r.full_name || 'Guest',
           rating: r.rating,
@@ -287,16 +349,14 @@ function loadSelectedProduct(p) {
           time: r.created_at ? new Date(r.created_at).toLocaleDateString() : ''
         };
       });
-      var nearby = [];
-      for (var i = 0; i < allProducts.length; i++) {
-        if (allProducts[i].stall_id == p.stall_id && allProducts[i].product_id != p.product_id) nearby.push(allProducts[i]);
-      }
-      renderProductDetail(p, nearby.slice(0, 3), rv);
-    } catch (e) { console.warn('loadReviews error:', e); }
+    }
+    var nearby = [];
+    for (var i = 0; i < allProducts.length; i++) {
+      if (allProducts[i].stall_id == p.stall_id && allProducts[i].product_id != p.product_id) nearby.push(allProducts[i]);
+    }
+    renderProductDetail(p, nearby.slice(0, 3), reviews);
   }, 380);
 }
-
-
 
 function renderProductDetail(p, nearby, reviews) {
   if (!nearby) nearby = [];
@@ -385,29 +445,46 @@ async function submitReview(pid) {
   var text = textEl ? textEl.value.trim() : '';
   if (!rating) { toast('Please pick a star rating first!'); return; }
   if (!text) { toast('Please write a comment before posting.'); return; }
-  try {
-    var session = await sb().auth.getSession();
-    if (!session || !session.data || !session.data.session || !session.data.session.user) {
-      toast('Please login to post a review.');
-      openLogin();
-      return;
-    }
-    var uid = session.data.session.user.id;
-    var result = await sb().from('reviews').insert({ product_id: pid, user_id: uid, rating: rating, comment: text });
-    if (result.error) { toast(result.error.message); return; }
-    toast('Review posted! Thank you!');
-    if (selectedProduct && selectedProduct.product_id == pid) {
-      var nearby = [];
-      for (var i = 0; i < allProducts.length; i++) {
-        if (allProducts[i].stall_id == selectedProduct.stall_id && allProducts[i].product_id != selectedProduct.product_id) nearby.push(allProducts[i]);
+  if (!user) { toast('Please login to post a review.'); openLogin(); return; }
+  if (_supabaseReady && window.supabaseClient) {
+    try {
+      var session = await sb().auth.getSession();
+      var uid = session && session.data && session.data.session ? session.data.session.user.id : null;
+      if (uid) {
+        var result = await sb().from('reviews').insert({ product_id: pid, user_id: uid, rating: rating, comment: text });
+        if (!result.error) {
+          toast('Review posted! Thank you!');
+          if (selectedProduct && selectedProduct.product_id == pid) {
+            loadSelectedProduct(selectedProduct);
+          }
+          return;
+        }
+        console.warn('Supabase review error:', result.error);
       }
-      var newR = await sb().from('reviews').select('*').eq('product_id', pid).order('created_at', { ascending: false }).limit(10);
-      var nrv = (newR.data || []).map(function(r) {
-        return { full_name: (userProfile && userProfile.full_name) || 'Guest', rating: r.rating, comment: r.comment || '', time: 'Just now' };
-      });
-      renderProductDetail(selectedProduct, nearby.slice(0, 3), nrv);
+    } catch (e) { console.warn('Supabase review failed:', e); }
+  }
+  var reviews = JSON.parse(localStorage.getItem('th_reviews') || '[]');
+  reviews.unshift({
+    product_id: pid,
+    user_id: user.id || 'local',
+    full_name: userProfile ? userProfile.full_name : (user.email ? user.email.split('@')[0] : 'Guest'),
+    rating: rating,
+    comment: text,
+    created_at: new Date().toISOString()
+  });
+  localStorage.setItem('th_reviews', JSON.stringify(reviews));
+  toast('Review posted! Thank you!');
+  if (selectedProduct && selectedProduct.product_id == pid) {
+    var nearby = [];
+    for (var i = 0; i < allProducts.length; i++) {
+      if (allProducts[i].stall_id == selectedProduct.stall_id && allProducts[i].product_id != selectedProduct.product_id) nearby.push(allProducts[i]);
     }
-  } catch (e) { console.warn(e); }
+    var newR = getLocalReviews(pid);
+    var nrv = newR.map(function(r) {
+      return { full_name: r.full_name || 'Guest', rating: r.rating, comment: r.comment || '', time: 'Just now' };
+    });
+    renderProductDetail(selectedProduct, nearby.slice(0, 3), nrv);
+  }
 }
 
 function changeQty(d) {
@@ -426,23 +503,40 @@ function changeQty(d) {
 
 async function loadCart() {
   if (!user) { cartItems = []; cartCount = 0; updateCartBadge(0); return; }
-  try {
-    var res = await sb().from('cart_items').select('*, products(*)');
-    if (res.data) {
-      cartItems = res.data.map(function(c) {
-        var pr = c.products || {};
-        return {
-          product_id: pr.id, product_name: pr.name,
-          price: parseFloat(pr.price), unit: pr.unit,
-          stall_name: pr.stall_name || '', stall_id: pr.stall_id,
-          quantity: c.quantity, emoji: ''
-        };
-      });
-      cartCount = 0;
-      for (var i = 0; i < cartItems.length; i++) cartCount += cartItems[i].quantity;
-      updateCartBadge(cartCount);
-    }
-  } catch (e) { console.warn('loadCart error:', e); }
+  if (_supabaseReady && window.supabaseClient) {
+    try {
+      var session = await sb().auth.getSession();
+      var uid = session && session.data && session.data.session ? session.data.session.user.id : null;
+      if (uid) {
+        var res = await sb().from('cart_items').select('*').eq('user_id', uid);
+        if (res.data && res.data.length > 0) {
+          cartItems = res.data.map(function(c) {
+            return {
+              product_id: c.product_id, product_name: c.product_name,
+              price: parseFloat(c.price), unit: c.unit,
+              stall_name: c.stall_name || '', stall_id: c.stall_id,
+              quantity: c.quantity, emoji: ''
+            };
+          });
+          cartCount = 0;
+          for (var i = 0; i < cartItems.length; i++) cartCount += cartItems[i].quantity;
+          updateCartBadge(cartCount);
+          localStorage.setItem('th_cart_' + (user.id || 'local'), JSON.stringify(cartItems));
+          return;
+        }
+        if (res.error) console.warn('Supabase loadCart error:', res.error);
+      }
+    } catch (e) { console.warn('Supabase loadCart failed:', e); }
+  }
+  var localData = JSON.parse(localStorage.getItem('th_cart_' + (user.id || 'local')) || '[]');
+  if (localData.length > 0) {
+    cartItems = localData;
+    cartCount = 0;
+    for (var i = 0; i < cartItems.length; i++) cartCount += cartItems[i].quantity;
+    updateCartBadge(cartCount);
+    return;
+  }
+  cartItems = []; cartCount = 0; updateCartBadge(0);
 }
 
 function updateCartBadge(n) {
@@ -457,30 +551,40 @@ async function addToCart(productId, btnEl) {
   if (!p) return;
   if (btnEl) btnLoad(btnEl);
   progressStart();
-  try {
-    var session = await sb().auth.getSession();
-    var uid = session && session.data && session.data.session ? session.data.session.user.id : null;
-    if (!uid) { progressDone(); if (btnEl) btnRestore(btnEl); return; }
-    var existing = null;
-    for (var j = 0; j < cartItems.length; j++) { if (cartItems[j].product_id == productId) { existing = cartItems[j]; break; } }
-    if (existing) {
-      await sb().from('cart_items').upsert({ user_id: uid, product_id: productId, quantity: existing.quantity + 1 }, { onConflict: 'user_id,product_id' });
-      existing.quantity++;
-    } else {
-      await sb().from('cart_items').insert({ user_id: uid, product_id: productId, quantity: 1 });
-      cartItems.push({ product_id: p.product_id, product_name: p.product_name, price: p.price, unit: p.unit, stall_name: p.stall_name, stall_id: p.stall_id, quantity: 1, emoji: '' });
-    }
-    cartCount = 0;
-    for (var k = 0; k < cartItems.length; k++) cartCount += cartItems[k].quantity;
-    updateCartBadge(cartCount);
-    toast(p.product_name + ' added to cart!');
-    renderCartBody();
-  } catch (e) { console.warn('addToCart error:', e); }
+  if (_supabaseReady && window.supabaseClient) {
+    try {
+      var session = await sb().auth.getSession();
+      var uid = session && session.data && session.data.session ? session.data.session.user.id : null;
+      if (uid) {
+        console.log('addToCart: uid=' + uid + ' productId=' + productId);
+        var ex = null;
+        for (var j = 0; j < cartItems.length; j++) { if (cartItems[j].product_id == productId) { ex = cartItems[j]; break; } }
+        var r;
+        if (ex) {
+          r = await sb().from('cart_items').upsert({ user_id: uid, product_id: productId, product_name: p.product_name, price: p.price, unit: p.unit, stall_name: p.stall_name, stall_id: p.stall_id, quantity: ex.quantity + 1 }, { onConflict: 'user_id,product_id' });
+        } else {
+          r = await sb().from('cart_items').insert({ user_id: uid, product_id: productId, product_name: p.product_name, price: p.price, unit: p.unit, stall_name: p.stall_name, stall_id: p.stall_id, quantity: 1 });
+        }
+        if (r.error) { console.warn('Supabase cart error:', r.error.message, 'code:', r.error.code); } else { console.log('Supabase cart success:', r.data); }
+      } else { console.log('addToCart: no Supabase session'); }
+    } catch (e) { console.warn('Supabase addToCart failed:', e); }
+  } else { console.log('addToCart: Supabase not ready, ready=' + _supabaseReady + ' client=' + !!window.supabaseClient); }
+  var existing = null;
+  for (var j = 0; j < cartItems.length; j++) { if (cartItems[j].product_id == productId) { existing = cartItems[j]; break; } }
+  if (existing) {
+    existing.quantity++;
+  } else {
+    cartItems.push({ product_id: p.product_id, product_name: p.product_name, price: p.price, unit: p.unit, stall_name: p.stall_name, stall_id: p.stall_id, quantity: 1, emoji: '' });
+  }
+  localStorage.setItem('th_cart_' + (user.id || 'local'), JSON.stringify(cartItems));
+  cartCount = 0;
+  for (var k = 0; k < cartItems.length; k++) cartCount += cartItems[k].quantity;
+  updateCartBadge(cartCount);
+  toast(p.product_name + ' added to cart!');
+  renderCartBody();
   progressDone();
   if (btnEl) btnRestore(btnEl);
 }
-
-
 
 async function addToCartFromPanel() {
   if (!selectedProduct) return;
@@ -488,21 +592,26 @@ async function addToCartFromPanel() {
   var btn = document.getElementById('pdCartBtn');
   btnLoad(btn, '');
   progressStart();
-  try {
-    var session = await sb().auth.getSession();
-    var uid = session && session.data && session.data.session ? session.data.session.user.id : null;
-    if (!uid) { progressDone(); return; }
-    await sb().from('cart_items').upsert({ user_id: uid, product_id: selectedProduct.product_id, quantity: qty }, { onConflict: 'user_id,product_id' });
-    var existing = null;
-    for (var i = 0; i < cartItems.length; i++) { if (cartItems[i].product_id == selectedProduct.product_id) { existing = cartItems[i]; break; } }
-    if (existing) existing.quantity += qty;
-    else cartItems.push({ product_id: selectedProduct.product_id, product_name: selectedProduct.product_name, price: selectedProduct.price, unit: selectedProduct.unit, stall_name: selectedProduct.stall_name, stall_id: selectedProduct.stall_id, quantity: qty, emoji: '' });
-    cartCount = 0;
-    for (var j = 0; j < cartItems.length; j++) cartCount += cartItems[j].quantity;
-    updateCartBadge(cartCount);
-    toast(selectedProduct.product_name + ' x ' + qty + ' added!');
-    renderCartBody();
-  } catch (e) { console.warn(e); }
+  if (_supabaseReady && window.supabaseClient) {
+    try {
+      var session = await sb().auth.getSession();
+      var uid = session && session.data && session.data.session ? session.data.session.user.id : null;
+      if (uid) {
+        var r = await sb().from('cart_items').upsert({ user_id: uid, product_id: selectedProduct.product_id, product_name: selectedProduct.product_name, price: selectedProduct.price, unit: selectedProduct.unit, stall_name: selectedProduct.stall_name, stall_id: selectedProduct.stall_id, quantity: qty }, { onConflict: 'user_id,product_id' });
+        if (r.error) console.warn('Supabase cart upsert error:', r.error);
+      }
+    } catch (e) { console.warn(e); }
+  }
+  var existing = null;
+  for (var i = 0; i < cartItems.length; i++) { if (cartItems[i].product_id == selectedProduct.product_id) { existing = cartItems[i]; break; } }
+  if (existing) existing.quantity += qty;
+  else cartItems.push({ product_id: selectedProduct.product_id, product_name: selectedProduct.product_name, price: selectedProduct.price, unit: selectedProduct.unit, stall_name: selectedProduct.stall_name, stall_id: selectedProduct.stall_id, quantity: qty, emoji: '' });
+  localStorage.setItem('th_cart_' + (user.id || 'local'), JSON.stringify(cartItems));
+  cartCount = 0;
+  for (var j = 0; j < cartItems.length; j++) cartCount += cartItems[j].quantity;
+  updateCartBadge(cartCount);
+  toast(selectedProduct.product_name + ' x ' + qty + ' added!');
+  renderCartBody();
   progressDone();
   btnRestore(btn);
 }
@@ -546,37 +655,57 @@ function renderCartBody() {
 }
 
 async function updateCartQty(pid, newQty) {
-  try {
-    var session = await sb().auth.getSession();
-    var uid = session && session.data && session.data.session ? session.data.session.user.id : null;
-    if (newQty <= 0) {
-      cartItems = cartItems.filter(function(i) { return i.product_id != pid; });
-      if (uid) await sb().from('cart_items').delete().eq('user_id', uid).eq('product_id', pid);
-    } else {
-      for (var i = 0; i < cartItems.length; i++) { if (cartItems[i].product_id == pid) { cartItems[i].quantity = newQty; break; } }
-      if (uid) await sb().from('cart_items').upsert({ user_id: uid, product_id: pid, quantity: newQty }, { onConflict: 'user_id,product_id' });
-    }
-    cartCount = 0;
-    for (var j = 0; j < cartItems.length; j++) cartCount += cartItems[j].quantity;
-    updateCartBadge(cartCount);
-    renderCartBody();
-  } catch (e) { console.warn(e); }
+  if (_supabaseReady && window.supabaseClient) {
+    try {
+      var session = await sb().auth.getSession();
+      var uid = session && session.data && session.data.session ? session.data.session.user.id : null;
+      if (uid) {
+        if (newQty <= 0) {
+          var r = await sb().from('cart_items').delete().eq('user_id', uid).eq('product_id', pid);
+          if (r.error) console.warn('Supabase cart delete error:', r.error);
+        } else {
+          var item = null;
+          for (var i = 0; i < cartItems.length; i++) { if (cartItems[i].product_id == pid) { item = cartItems[i]; break; } }
+          if (item) {
+            var r = await sb().from('cart_items').upsert({ user_id: uid, product_id: pid, product_name: item.product_name, price: item.price, unit: item.unit, stall_name: item.stall_name, stall_id: item.stall_id, quantity: newQty }, { onConflict: 'user_id,product_id' });
+            if (r.error) console.warn('Supabase cart upsert error:', r.error);
+          }
+        }
+      }
+    } catch (e) { console.warn(e); }
+  }
+  if (newQty <= 0) {
+    cartItems = cartItems.filter(function(i) { return i.product_id != pid; });
+  } else {
+    for (var i = 0; i < cartItems.length; i++) { if (cartItems[i].product_id == pid) { cartItems[i].quantity = newQty; break; } }
+  }
+  localStorage.setItem('th_cart_' + (user.id || 'local'), JSON.stringify(cartItems));
+  cartCount = 0;
+  for (var j = 0; j < cartItems.length; j++) cartCount += cartItems[j].quantity;
+  updateCartBadge(cartCount);
+  renderCartBody();
 }
 
 async function removeFromCart(pid) {
   var el = document.getElementById('ci_' + pid);
   if (el) { el.style.opacity = '.4'; el.style.transition = '.2s'; }
+  if (_supabaseReady && window.supabaseClient) {
+    try {
+      var session = await sb().auth.getSession();
+      var uid = session && session.data && session.data.session ? session.data.session.user.id : null;
+      if (uid) {
+        var r = await sb().from('cart_items').delete().eq('user_id', uid).eq('product_id', pid);
+        if (r.error) console.warn('Supabase cart delete error:', r.error);
+      }
+    } catch (e) {}
+  }
   cartItems = cartItems.filter(function(i) { return i.product_id != pid; });
+  localStorage.setItem('th_cart_' + (user.id || 'local'), JSON.stringify(cartItems));
   cartCount = 0;
   for (var i = 0; i < cartItems.length; i++) cartCount += cartItems[i].quantity;
   updateCartBadge(cartCount);
   renderCartBody();
   toast('Item removed from cart.');
-  try {
-    var session = await sb().auth.getSession();
-    var uid = session && session.data && session.data.session ? session.data.session.user.id : null;
-    if (uid) await sb().from('cart_items').delete().eq('user_id', uid).eq('product_id', pid);
-  } catch (e) {}
 }
 
 function openCheckout() {
@@ -628,47 +757,70 @@ async function placeOrder() {
   var notesEl = document.getElementById('coNotes');
   var notes = notesEl ? notesEl.value.trim() : '';
   if (deliveryMode === 'delivery' && !addr) { toast('Please enter a delivery address.'); return; }
-  if (!_supabaseReady || !window.supabaseClient) {
-    toast('Supabase is still connecting. Please wait a moment and try again.');
-    return;
-  }
   btnLoad(btn, 'Placing order...');
   progressStart();
-  try {
-    var session = await sb().auth.getSession()
-    var uid = session && session.data && session.data.session ? session.data.session.user.id : null;
-    if (!uid) { donePlacing(btn); toast('Please login first.'); return; }
-    var total = 0;
-    for (var i = 0; i < cartItems.length; i++) total += cartItems[i].price * cartItems[i].quantity;
-    if (deliveryMode === 'delivery') total += 40;
-    var stallId = cartItems[0] ? cartItems[0].stall_id : null;
-    var result = await sb().from('orders').insert({
-      user_id: uid, stall_id: stallId, mode: deliveryMode,
-      delivery_address: addr || null, notes: notes || null,
-      total: total, status: 'placed', track_step: 1
-    }).select('id').single();
-    if (!result.error && result.data) {
-      var orderItems = [];
-      for (var j = 0; j < cartItems.length; j++) {
-        orderItems.push({
-          order_id: result.data.id, product_id: cartItems[j].product_id,
-          product_name: cartItems[j].product_name,
-          quantity: cartItems[j].quantity, price: cartItems[j].price
-        });
+  var total = 0;
+  for (var i = 0; i < cartItems.length; i++) total += cartItems[i].price * cartItems[i].quantity;
+  if (deliveryMode === 'delivery') total += 40;
+  var stallId = cartItems[0] ? cartItems[0].stall_id : null;
+  if (_supabaseReady && window.supabaseClient) {
+    try {
+      var session = await sb().auth.getSession();
+      var uid = session && session.data && session.data.session ? session.data.session.user.id : null;
+      if (!uid) { donePlacing(btn); toast('Please login first.'); return; }
+      var result = await sb().from('orders').insert({
+        user_id: uid, stall_id: stallId, mode: deliveryMode,
+        delivery_address: addr || null, notes: notes || null,
+        total: total, status: 'placed', track_step: 1
+      }).select('id').single();
+      if (!result.error && result.data) {
+        var orderItems = [];
+        for (var j = 0; j < cartItems.length; j++) {
+          orderItems.push({
+            order_id: result.data.id, product_id: cartItems[j].product_id,
+            product_name: cartItems[j].product_name,
+            quantity: cartItems[j].quantity, price: cartItems[j].price
+          });
+        }
+        try { await sb().from('order_items').insert(orderItems); } catch (e) { console.warn('order_items insert failed:', e); }
+        try { await sb().from('cart_items').delete().eq('user_id', uid); } catch (e) { console.warn('cart cleanup failed:', e); }
+        localStorage.removeItem('th_cart_' + (uid || 'local'));
+        cartItems = []; cartCount = 0; updateCartBadge(0);
+        closeCheckout(); closeCart();
+        toast('Order placed! Check your orders.');
+        setTimeout(function() { switchPage('orders', null); }, 1200);
+        donePlacing(btn);
+        return;
       }
-      await sb().from('order_items').insert(orderItems);
-      await sb().from('cart_items').delete().eq('user_id', uid);
-      cartItems = []; cartCount = 0; updateCartBadge(0);
-      closeCheckout(); closeCart();
-      toast('Order placed! Check your orders.');
-      setTimeout(function() { switchPage('orders', null); }, 1200);
-    } else {
-      toast((result.error && result.error.message) || 'Order failed.');
+      toast('Supabase unavailable — saving order locally.');
+      console.warn('Supabase order error:', result.error);
+    } catch (e) {
+      console.warn('Supabase placeOrder failed:', e);
     }
-  } catch (e) {
-    console.warn('placeOrder error:', e);
-    toast('Error: ' + (e.message || 'unknown'));
   }
+  var orders = JSON.parse(localStorage.getItem('th_orders_' + (user.id || 'local')) || '[]');
+  var order = {
+    id: _nextOrderId++,
+    user_id: user.id || 'local',
+    stall_id: stallId,
+    mode: deliveryMode,
+    delivery_address: addr || null,
+    notes: notes || null,
+    total: total,
+    status: 'placed',
+    track_step: 1,
+    created_at: new Date().toISOString(),
+    order_items: cartItems.map(function(c) {
+      return { product_name: c.product_name, quantity: c.quantity, price: c.price };
+    })
+  };
+  orders.unshift(order);
+  localStorage.setItem('th_orders_' + (user.id || 'local'), JSON.stringify(orders));
+  localStorage.removeItem('th_cart_' + (user.id || 'local'));
+  cartItems = []; cartCount = 0; updateCartBadge(0);
+  closeCheckout(); closeCart();
+  toast('Order placed! Check your orders.');
+  setTimeout(function() { switchPage('orders', null); }, 1200);
   donePlacing(btn);
 }
 
@@ -686,13 +838,30 @@ async function renderOrdersPage() {
     container.innerHTML = '<div style="padding:24px"><div class="acct-guest" style="padding:60px 20px"><div class="acct-guest-icon-wrap"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="var(--brand-mid)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div><div class="acct-guest-title">No orders yet</div><div class="acct-guest-sub">Login to view and track your orders from Tagbilaran markets.</div><button class="btn-login-big" onclick="openLogin()">Login / Register</button></div></div>';
     return;
   }
-  if (isAdmin()) { renderAdminOrders(); return; }
-  try {
-    var session = await sb().auth.getSession();
-    var uid = session && session.data && session.data.session ? session.data.session.user.id : null;
-    if (!uid) return;
-    var res = await sb().from('orders').select('*, order_items(*)').eq('user_id', uid).order('created_at', { ascending: false });
-    liveOrders = (res.data || []).map(function(o) {
+  var rawOrders = [];
+  if (_supabaseReady && window.supabaseClient) {
+    try {
+      var session = await sb().auth.getSession();
+      var uid = session && session.data && session.data.session ? session.data.session.user.id : null;
+      if (uid) {
+        var res = await sb().from('orders').select('*, order_items(*)').eq('user_id', uid).order('created_at', { ascending: false });
+        if (res.data) {
+          rawOrders = res.data.map(function(o) {
+            var items = (o.order_items || []).map(function(i) { return { name: i.product_name, qty: i.quantity, price: parseFloat(i.price) }; });
+            return {
+              id: 'TH-' + o.id,
+              date: new Date(o.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+              stall: '', status: o.status, items: items,
+              total: parseFloat(o.total), mode: o.mode, trackStep: o.track_step
+            };
+          });
+        }
+      }
+    } catch (e) { console.warn('Supabase orders failed:', e); }
+  }
+  if (rawOrders.length === 0) {
+    var stored = JSON.parse(localStorage.getItem('th_orders_' + (user.id || 'local')) || '[]');
+    rawOrders = stored.map(function(o) {
       var items = (o.order_items || []).map(function(i) { return { name: i.product_name, qty: i.quantity, price: parseFloat(i.price) }; });
       return {
         id: 'TH-' + o.id,
@@ -701,7 +870,8 @@ async function renderOrdersPage() {
         total: parseFloat(o.total), mode: o.mode, trackStep: o.track_step
       };
     });
-  } catch (e) { console.warn(e); }
+  }
+  liveOrders = rawOrders;
   var filters = [
     {key:'all',label:'All Orders'}, {key:'placed',label:'Placed'},
     {key:'confirmed',label:'Confirmed'}, {key:'preparing',label:'Preparing'},
@@ -725,8 +895,6 @@ async function renderOrdersPage() {
     '<div class="orders-filters">' + fHtml + '</div>' + oHtml + '</div>';
 }
 function setOrderFilter(f) { activeOrderFilter = f; renderOrdersPage(); }
-
-
 
 function renderOrderCard(o, idx) {
   var statusColors = { pending:'status-pending', placed:'status-placed', confirmed:'status-confirmed', preparing:'status-preparing', ready:'status-ready', delivered:'status-delivered', cancelled:'status-cancelled' };
@@ -770,54 +938,70 @@ function renderChatPage() {
 }
 
 async function loadConversations() {
-  try {
-    var session = await sb().auth.getSession();
-    var uid = session && session.data && session.data.session ? session.data.session.user.id : null;
-    if (!uid) return;
-    var res = await sb().from('conversations').select('id, seller_id, stall_id, created_at').or('buyer_id.eq.' + uid + ',seller_id.eq.' + uid).order('created_at', { ascending: false });
-    if (res.data && res.data.length > 0) {
-      activeChat = { id: res.data[0].id, seller: 'Seller', area: '', online: true, unread: 0, messages: [], convId: res.data[0].id };
-      document.getElementById('chatConvList').innerHTML = '<div class="chat-conv active" onclick="openChatConv(' + res.data[0].id + ')"><div class="cc-avi"><span class="cc-online"></span></div><div class="cc-info"><div class="cc-name">Seller</div><div class="cc-last">Tap to view messages</div></div><div class="cc-meta"><span class="cc-time"></span></div></div>';
-      openChatConv(res.data[0].id);
-    } else {
-      document.getElementById('chatConvList').innerHTML = '<div class="empty-state" style="padding:30px"><p>No conversations yet</p></div>';
-    }
-  } catch (e) { console.warn(e); }
+  if (_supabaseReady && window.supabaseClient && user) {
+    try {
+      var session = await sb().auth.getSession();
+      var uid = session && session.data && session.data.session ? session.data.session.user.id : null;
+      if (!uid) return;
+      var res = await sb().from('conversations').select('*').eq('buyer_id', uid).order('created_at', { ascending: false });
+      if (res.data && res.data.length > 0) {
+        activeChat = { id: res.data[0].id, seller: res.data[0].seller_name || 'Seller', area: '', online: true, unread: 0, messages: [], convId: res.data[0].id };
+        document.getElementById('chatConvList').innerHTML = '<div class="chat-conv active" onclick="openChatConv(' + res.data[0].id + ')"><div class="cc-avi"><span class="cc-online"></span></div><div class="cc-info"><div class="cc-name">' + (res.data[0].seller_name || 'Seller') + '</div><div class="cc-last">Tap to view messages</div></div><div class="cc-meta"><span class="cc-time"></span></div></div>';
+        openChatConv(res.data[0].id);
+        return;
+      }
+    } catch (e) { console.warn('Supabase conversations failed:', e); }
+  }
+  var conversations = JSON.parse(localStorage.getItem('th_conversations_' + (user ? (user.id || 'local') : 'local')) || '[]');
+  if (conversations.length > 0) {
+    activeChat = { id: conversations[0].id, seller: 'Seller', area: '', online: true, unread: 0, messages: [], convId: conversations[0].id };
+    document.getElementById('chatConvList').innerHTML = '<div class="chat-conv active" onclick="openChatConv(' + conversations[0].id + ')"><div class="cc-avi"><span class="cc-online"></span></div><div class="cc-info"><div class="cc-name">Seller</div><div class="cc-last">Tap to view messages</div></div><div class="cc-meta"><span class="cc-time"></span></div></div>';
+    openChatConv(conversations[0].id);
+  } else {
+    document.getElementById('chatConvList').innerHTML = '<div class="empty-state" style="padding:30px"><p>No conversations yet</p></div>';
+  }
 }
 
 async function openChatConv(convId) {
   if (chatUnsub) { chatUnsub(); chatUnsub = null; }
-  try {
-    var session = await sb().auth.getSession();
-    var uid = session && session.data && session.data.session ? session.data.session.user.id : null;
-    if (!uid) return;
-    var cr = await sb().from('conversations').select('*').eq('id', convId).single();
-    if (cr.error || !cr.data) return;
-    activeChat = { id: cr.data.id, seller: 'Seller', area: '', online: true, unread: 0, messages: [], convId: cr.data.id };
-    var mr = await sb().from('messages').select('*').eq('conversation_id', convId).order('created_at', { ascending: true });
-    var msgs = (mr.data || []).map(function(m) {
-      return { sender: m.sender_id === uid ? 'me' : 'seller', text: m.text, time: new Date(m.created_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) };
-    });
-    activeChat.messages = msgs;
-    document.getElementById('chatWindow').innerHTML = renderChatWindow(activeChat);
-    scrollChatToBottom();
-    if (_supabaseReady && window.supabaseClient) {
-      chatUnsub = window.supabaseClient.channel('chat-' + convId)
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'conversation_id=eq.' + convId }, function(payload) {
-          var m = payload.new;
-          if (m.sender_id !== uid) {
-            var el = document.getElementById('chatMsgs');
-            if (!el) return;
-            var d = document.createElement('div');
-            d.className = 'chat-msg recv';
-            d.style.animation = 'fadeUp .25s ease both';
-            d.innerHTML = '<div class="msg-bubble">' + m.text + '</div><div class="msg-time">just now</div>';
-            el.appendChild(d);
-            scrollChatToBottom();
-          }
-        }).subscribe();
-    }
-  } catch (e) { console.warn(e); }
+  if (_supabaseReady && window.supabaseClient && user) {
+    try {
+      var session = await sb().auth.getSession();
+      var uid = session && session.data && session.data.session ? session.data.session.user.id : null;
+      var mr = await sb().from('messages').select('*').eq('conversation_id', convId).order('created_at', { ascending: true });
+      var msgs = (mr.data || []).map(function(m) {
+        return { sender: m.sender_id === uid ? 'me' : 'seller', text: m.text, time: new Date(m.created_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) };
+      });
+      activeChat = { id: convId, seller: 'Seller', area: '', online: true, unread: 0, messages: msgs, convId: convId };
+      document.getElementById('chatWindow').innerHTML = renderChatWindow(activeChat);
+      scrollChatToBottom();
+      if (_supabaseReady && window.supabaseClient) {
+        chatUnsub = window.supabaseClient.channel('chat-' + convId)
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'conversation_id=eq.' + convId }, function(payload) {
+            var m = payload.new;
+            if (m.sender_id !== uid) {
+              var el = document.getElementById('chatMsgs');
+              if (!el) return;
+              var d = document.createElement('div');
+              d.className = 'chat-msg recv';
+              d.style.animation = 'fadeUp .25s ease both';
+              d.innerHTML = '<div class="msg-bubble">' + m.text + '</div><div class="msg-time">just now</div>';
+              el.appendChild(d);
+              scrollChatToBottom();
+            }
+          }).subscribe();
+      }
+      return;
+    } catch (e) { console.warn('Supabase chat failed:', e); }
+  }
+  var allMsgs = JSON.parse(localStorage.getItem('th_messages_' + (user ? (user.id || 'local') : 'local')) || '[]');
+  var convMsgs = allMsgs.filter(function(m) { return m.conversation_id === convId; }).sort(function(a, b) { return new Date(a.created_at) - new Date(b.created_at); });
+  var msgs = convMsgs.map(function(m) {
+    return { sender: m.sender_id === (user ? user.id : null) ? 'me' : 'seller', text: m.text, time: new Date(m.created_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) };
+  });
+  activeChat = { id: convId, seller: 'Seller', area: '', online: true, unread: 0, messages: msgs, convId: convId };
+  document.getElementById('chatWindow').innerHTML = renderChatWindow(activeChat);
+  scrollChatToBottom();
 }
 
 function renderChatWindow(conv) {
@@ -843,22 +1027,29 @@ async function sendChatMsg() {
   var input = document.getElementById('chatInput');
   var text = input ? input.value.trim() : '';
   if (!text || !activeChat || !activeChat.convId) return;
-  try {
-    var session = await sb().auth.getSession();
-    var uid = session && session.data && session.data.session ? session.data.session.user.id : null;
-    if (!uid) return;
-    var now = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-    input.value = ''; input.style.height = 'auto';
-    var el = document.getElementById('chatMsgs');
-    if (el) {
-      var d = document.createElement('div');
-      d.className = 'chat-msg sent';
-      d.innerHTML = '<div class="msg-bubble">' + text + '</div><div class="msg-time">' + now + '</div>';
-      el.appendChild(d);
-      scrollChatToBottom();
-    }
-    await sb().from('messages').insert({ conversation_id: activeChat.convId, sender_id: uid, text: text });
-  } catch (e) { console.warn(e); }
+  var now = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  input.value = ''; input.style.height = 'auto';
+  var el = document.getElementById('chatMsgs');
+  if (el) {
+    var d = document.createElement('div');
+    d.className = 'chat-msg sent';
+    d.innerHTML = '<div class="msg-bubble">' + text + '</div><div class="msg-time">' + now + '</div>';
+    el.appendChild(d);
+    scrollChatToBottom();
+  }
+  if (_supabaseReady && window.supabaseClient && user) {
+    try {
+      var session = await sb().auth.getSession();
+      var uid = session && session.data && session.data.session ? session.data.session.user.id : null;
+      if (uid) {
+        await sb().from('messages').insert({ conversation_id: activeChat.convId, sender_id: uid, text: text });
+        return;
+      }
+    } catch (e) { console.warn('Supabase sendMsg failed:', e); }
+  }
+  var allMsgs = JSON.parse(localStorage.getItem('th_messages_' + (user ? (user.id || 'local') : 'local')) || '[]');
+  allMsgs.push({ id: _nextMsgId++, conversation_id: activeChat.convId, sender_id: user ? user.id || 'local' : 'local', text: text, created_at: new Date().toISOString() });
+  localStorage.setItem('th_messages_' + (user ? (user.id || 'local') : 'local'), JSON.stringify(allMsgs));
 }
 function scrollChatToBottom() { setTimeout(function() { var m = document.getElementById('chatMsgs'); if (m) m.scrollTop = m.scrollHeight; }, 60); }
 function filterChats(q) {
@@ -869,25 +1060,48 @@ function filterChats(q) {
     : '<div class="empty-state" style="padding:30px"><p>No conversations</p></div>';
 }
 
-
-
 async function openChatWithSeller(stallName, stallId) {
   if (!user) { openLogin(); toast('Please login to chat with sellers.'); return; }
-  try {
-    var session = await sb().auth.getSession();
-    var uid = session && session.data && session.data.session ? session.data.session.user.id : null;
-    if (!uid) return;
-    var res = await sb().from('conversations').select('id').eq('buyer_id', uid).eq('stall_id', stallId).maybeSingle();
-    if (res.data) {
-      if (chatUnsub) { chatUnsub(); chatUnsub = null; }
-      activeChat = { convId: res.data.id };
-      switchPage('chat', document.getElementById('tnav-chat'));
-      setTimeout(function() { openChatConv(res.data.id); }, 200);
-    } else {
-      toast('Starting new conversation...');
-      switchPage('chat', document.getElementById('tnav-chat'));
-    }
-  } catch (e) { console.warn(e); }
+  if (_supabaseReady && window.supabaseClient) {
+    try {
+      var session = await sb().auth.getSession();
+      var uid = session && session.data && session.data.session ? session.data.session.user.id : null;
+      if (!uid) { openLogin(); return; }
+      var res = await sb().from('conversations').select('id').eq('buyer_id', uid).eq('stall_id', stallId).maybeSingle();
+      if (res.data) {
+        if (chatUnsub) { chatUnsub(); chatUnsub = null; }
+        activeChat = { convId: res.data.id };
+        switchPage('chat', document.getElementById('tnav-chat'));
+        setTimeout(function() { openChatConv(res.data.id); }, 200);
+      } else {
+        await sb().from('conversations').insert({ buyer_id: uid, seller_name: stallName, stall_id: stallId, stall_name: stallName });
+        var convRes = await sb().from('conversations').select('id').eq('buyer_id', uid).eq('stall_id', stallId).maybeSingle();
+        if (convRes.data) {
+          activeChat = { convId: convRes.data.id };
+        }
+        toast('Starting new conversation...');
+        switchPage('chat', document.getElementById('tnav-chat'));
+      }
+      return;
+    } catch (e) { console.warn('Supabase chatWithSeller failed:', e); }
+  }
+  var conversations = JSON.parse(localStorage.getItem('th_conversations_' + (user.id || 'local')) || '[]');
+  var existing = null;
+  for (var i = 0; i < conversations.length; i++) {
+    if (conversations[i].stall_id === stallId) { existing = conversations[i]; break; }
+  }
+  if (existing) {
+    activeChat = { convId: existing.id };
+    switchPage('chat', document.getElementById('tnav-chat'));
+    setTimeout(function() { openChatConv(existing.id); }, 200);
+  } else {
+    var conv = { id: _nextConvId++, stall_id: stallId, created_at: new Date().toISOString() };
+    conversations.push(conv);
+    localStorage.setItem('th_conversations_' + (user.id || 'local'), JSON.stringify(conversations));
+    activeChat = { convId: conv.id };
+    toast('Starting new conversation...');
+    switchPage('chat', document.getElementById('tnav-chat'));
+  }
 }
 
 function renderAccountPage() {
@@ -905,11 +1119,27 @@ function renderAccountPage() {
       '<div><div class="acct-link-text">Customer Support</div><div class="acct-link-sub">Available 6AM to 8PM daily</div></div><span class="acct-link-arrow">\u203a</span></div></div></div>';
     return;
   }
-  var totalOrders = liveOrders.length;
+  var totalOrders = 0;
   var deliveredOrders = 0;
-  for (var i = 0; i < liveOrders.length; i++) { if (liveOrders[i].status === 'delivered') deliveredOrders++; }
   var totalSpent = 0;
-  for (var j = 0; j < liveOrders.length; j++) totalSpent += parseFloat(liveOrders[j].total) || 0;
+  var rawOrders = [];
+  if (_supabaseReady && window.supabaseClient) {
+    (async function() {
+      try {
+        var session = await sb().auth.getSession();
+        var uid = session && session.data && session.data.session ? session.data.session.user.id : null;
+        if (uid) {
+          var res = await sb().from('orders').select('*').eq('user_id', uid);
+          if (res.data) rawOrders = res.data;
+        }
+      } catch (e) {}
+    })();
+  }
+  var stored = JSON.parse(localStorage.getItem('th_orders_' + (user.id || 'local')) || '[]');
+  if (rawOrders.length === 0) rawOrders = stored;
+  totalOrders = rawOrders.length;
+  for (var i = 0; i < rawOrders.length; i++) { if (rawOrders[i].status === 'delivered') deliveredOrders++; }
+  for (var j = 0; j < rawOrders.length; j++) totalSpent += parseFloat(rawOrders[j].total) || 0;
   var name = userProfile ? userProfile.full_name : (user.email ? user.email.split('@')[0] : 'User');
   container.innerHTML = '<div class="account-page">' +
     '<div class="acct-profile-card"><div class="apc-avatar"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>' +
@@ -973,8 +1203,6 @@ function filterBarangay(area) {
   if (filtered.length > 0) { renderFresh(filtered); renderDelivery(filtered); }
   switchPage('home', document.getElementById('tnav-home'));
 }
-
-
 
 function liveSearch(q) {
   clearTimeout(searchDebounce);
@@ -1096,15 +1324,11 @@ function setLocation(loc) {
   toast('Location set to ' + loc);
 }
 
-async function loadTicker() {
-  try {
-    var res = await sb().from('ticker_messages').select('message').eq('is_active', true);
-    var msgs = (res.data && res.data.length > 0) ? res.data.map(function(r) { return r.message; }) : ['Welcome to TindaHub!'];
-    var doubled = msgs.concat(msgs);
-    var html = '';
-    for (var i = 0; i < doubled.length; i++) html += '<span>' + doubled[i] + '</span>';
-    document.getElementById('tickerTrack').innerHTML = html;
-  } catch (e) { console.warn(e); }
+function loadTicker() {
+  var doubled = TICKER_DATA.concat(TICKER_DATA);
+  var html = '';
+  for (var i = 0; i < doubled.length; i++) html += '<span>' + doubled[i] + '</span>';
+  document.getElementById('tickerTrack').innerHTML = html;
 }
 
 function updateAvatarUI() {
@@ -1112,124 +1336,6 @@ function updateAvatarUI() {
   if (!el) return;
   if (!user) { el.textContent = 'Guest'; return; }
   el.textContent = userProfile ? userProfile.full_name : (user.email ? user.email.split('@')[0] : 'User');
-  showAdminNav();
-}
-
-function isAdmin() {
-  return userProfile && userProfile.role === 'admin';
-}
-
-function showAdminNav() {
-  var el = document.getElementById('tnav-admin');
-  if (el) el.style.display = isAdmin() ? '' : 'none';
-}
-
-var _allOrdersCache = [];
-
-async function renderAdminOrders() {
-  var container = document.getElementById('ordersContent');
-  if (!isAdmin()) {
-    container.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text-muted)"><p>Access denied.</p></div>';
-    return;
-  }
-  try {
-    var res = await sb().from('orders').select('*, order_items(*), profiles(full_name, email)').order('created_at', { ascending: false });
-    _allOrdersCache = (res.data || []).map(function(o) {
-      var profile = o.profiles || {};
-      var items = (o.order_items || []).map(function(i) { return { name: i.product_name, qty: i.quantity, price: parseFloat(i.price) }; });
-      return {
-        id: o.id,
-        orderLabel: 'TH-' + o.id,
-        date: new Date(o.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-        time: new Date(o.created_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
-        customer: profile.full_name || 'Unknown',
-        customerEmail: profile.email || '',
-        status: o.status,
-        items: items,
-        total: parseFloat(o.total),
-        mode: o.mode,
-        notes: o.notes || '',
-        delivery_address: o.delivery_address || ''
-      };
-    });
-  } catch (e) { console.warn('admin orders error:', e); }
-
-  var filters = [
-    {key:'all',label:'All'}, {key:'placed',label:'Placed'},
-    {key:'confirmed',label:'Confirmed'}, {key:'preparing',label:'Preparing'},
-    {key:'ready',label:'Ready'}, {key:'delivered',label:'Delivered'},
-    {key:'cancelled',label:'Cancelled'}
-  ];
-  var filtered = activeOrderFilter === 'all' ? _allOrdersCache : _allOrdersCache.filter(function(o) { return o.status === activeOrderFilter; });
-
-  var fHtml = '';
-  for (var i = 0; i < filters.length; i++) {
-    fHtml += '<button class="ofil-btn' + (filters[i].key === activeOrderFilter ? ' active' : '') + '" onclick="setOrderFilter(\'' + filters[i].key + '\')">' + filters[i].label + '</button>';
-  }
-
-  var oHtml = '';
-  if (!filtered.length) {
-    oHtml = '<div class="empty-state"><span>📋</span><p>No orders yet</p></div>';
-  } else {
-    for (var j = 0; j < filtered.length; j++) oHtml += renderAdminOrderCard(filtered[j]);
-  }
-
-  container.innerHTML = '<div class="orders-page"><div class="admin-header">' +
-    '<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>' +
-    ' <h2 class="ph-title" style="display:inline;vertical-align:middle">Admin — All Orders</h2></div>' +
-    '<span class="admin-count">' + _allOrdersCache.length + ' total</span></div>' +
-    '<div class="orders-filters">' + fHtml + '</div><div class="admin-order-list">' + oHtml + '</div></div>';
-}
-
-function renderAdminOrderCard(o) {
-  var statusColors = { placed:'status-placed', confirmed:'status-confirmed', preparing:'status-preparing', ready:'status-ready', delivered:'status-delivered', cancelled:'status-cancelled' };
-  var statusLabels = { placed:'Placed', confirmed:'Confirmed', preparing:'Preparing', ready:'Ready for Pickup', delivered:'Delivered', cancelled:'Cancelled' };
-
-  var nextStatuses = [];
-  if (o.status === 'placed') nextStatuses = ['confirmed', 'cancelled'];
-  else if (o.status === 'confirmed') nextStatuses = ['preparing', 'cancelled'];
-  else if (o.status === 'preparing') nextStatuses = ['ready', 'cancelled'];
-  else if (o.status === 'ready') nextStatuses = ['delivered', 'cancelled'];
-  else if (o.status === 'delivered') nextStatuses = [];
-  else if (o.status === 'cancelled') nextStatuses = ['placed'];
-
-  var actionsHtml = '';
-  for (var i = 0; i < nextStatuses.length; i++) {
-    var s = nextStatuses[i];
-    var isDanger = s === 'cancelled';
-    actionsHtml += '<button class="admin-action-btn' + (isDanger ? ' danger' : '') + '" onclick="updateOrderStatus(' + o.id + ',\'' + s + '\')">' +
-      statusLabels[s] + '</button>';
-  }
-
-  var itemsHtml = '';
-  for (var j = 0; j < o.items.length; j++) itemsHtml += '<div class="oc-item-chip">' + o.items[j].name + ' x' + o.items[j].qty + '</div>';
-
-  return '<div class="admin-order-card">' +
-    '<div class="admin-oc-top">' +
-    '<div class="admin-oc-id">' + o.orderLabel + '</div>' +
-    '<span class="order-status ' + (statusColors[o.status] || 'status-placed') + '">' + (statusLabels[o.status] || o.status) + '</span></div>' +
-    '<div class="admin-oc-customer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> ' + o.customer + ' <span class="admin-oc-email">' + o.customerEmail + '</span></div>' +
-    '<div class="admin-oc-meta">' + o.date + ' ' + o.time + ' · ' + (o.mode === 'delivery' ? '🚚 Delivery' : '🏪 Pickup') +
-    (o.delivery_address ? ' · 📍 ' + o.delivery_address : '') + '</div>' +
-    (o.notes ? '<div class="admin-oc-notes">📝 ' + o.notes + '</div>' : '') +
-    '<div class="oc-items" style="margin:8px 0">' + itemsHtml + '</div>' +
-    '<div class="admin-oc-footer">' +
-    '<div class="admin-oc-total">₱' + o.total.toFixed(2) + '</div>' +
-    '<div class="admin-oc-actions">' + actionsHtml + '</div></div></div>';
-}
-
-async function updateOrderStatus(orderId, newStatus) {
-  try {
-    var res = await sb().from('orders').update({ status: newStatus, track_step: getTrackStep(newStatus) }).eq('id', orderId);
-    if (res.error) { toast('Error: ' + res.error.message); return; }
-    toast('Order TH-' + orderId + ' updated to ' + newStatus);
-    renderAdminOrders();
-  } catch (e) { toast('Update failed.'); }
-}
-
-function getTrackStep(status) {
-  var map = { placed:1, confirmed:2, preparing:3, ready:4, delivered:5, cancelled:0 };
-  return map[status] || 1;
 }
 
 function openLogin() {
@@ -1274,10 +1380,27 @@ async function doLogin() {
   var btn = document.getElementById('loginBtn');
   btnLoad(btn, 'Logging in...');
   progressStart();
-  try {
-    var result = await sb().auth.signInWithPassword({ email: email, password: pass });
-    if (result.error) { showAuthAlert(result.error.message); progressDone(); btnRestore(btn); return; }
-  } catch (e) { showAuthAlert('Login failed.'); progressDone(); btnRestore(btn); return; }
+  if (_supabaseReady && window.supabaseClient) {
+    try {
+      var result = await sb().auth.signInWithPassword({ email: email, password: pass });
+      if (result.error) { showAuthAlert(result.error.message); progressDone(); btnRestore(btn); return; }
+      progressDone();
+      btnRestore(btn);
+      closeLogin();
+      return;
+    } catch (e) { showAuthAlert('Login failed.'); progressDone(); btnRestore(btn); return; }
+  }
+  var stored = JSON.parse(localStorage.getItem('th_user') || '{}');
+  if (!stored.id) {
+    stored = { id: 'local-' + Date.now(), email: email, full_name: email.split('@')[0], role: 'buyer', created_at: new Date().toISOString() };
+  }
+  user = stored;
+  userProfile = { full_name: stored.full_name, role: stored.role };
+  localStorage.setItem('th_user', JSON.stringify(stored));
+  updateAvatarUI();
+  loadCart();
+  toast('Welcome back, ' + userProfile.full_name + '!');
+  closeLogin();
   progressDone();
   btnRestore(btn);
 }
@@ -1300,24 +1423,57 @@ async function doRegister() {
   var btn = document.getElementById('regBtn');
   btnLoad(btn, 'Creating account...');
   progressStart();
-  try {
-    var result = await sb().auth.signUp({ email: email, password: pass, options: { data: { full_name: name, role: role } } });
-    if (result.error) { showAuthAlert(result.error.message); progressDone(); btnRestore(btn); return; }
-  } catch (e) { showAuthAlert('Registration failed.'); progressDone(); btnRestore(btn); return; }
+  if (_supabaseReady && window.supabaseClient) {
+    try {
+      var result = await sb().auth.signUp({ email: email, password: pass, options: { data: { full_name: name, role: role } } });
+      if (result.error) { showAuthAlert(result.error.message); progressDone(); btnRestore(btn); return; }
+      progressDone();
+      btnRestore(btn);
+      showAuthAlert('Account created! Check your email to confirm.', 'ok');
+      setTimeout(function() { closeLogin(); }, 2000);
+      return;
+    } catch (e) { showAuthAlert('Registration failed.'); progressDone(); btnRestore(btn); return; }
+  }
+  var stored = { id: 'local-' + Date.now(), email: email, full_name: name, role: role, phone: phone, created_at: new Date().toISOString() };
+  user = stored;
+  userProfile = { full_name: name, role: role };
+  localStorage.setItem('th_user', JSON.stringify(stored));
+  updateAvatarUI();
+  loadCart();
+  toast('Welcome to TindaHub, ' + name + '!');
+  closeLogin();
   progressDone();
   btnRestore(btn);
-  showAuthAlert('Account created! Check your email to confirm.', 'ok');
-  setTimeout(function() { closeLogin(); }, 2000);
 }
 
 async function doLogout() {
   progressStart();
-  try { await sb().auth.signOut(); } catch (e) {}
-  progressDone();
+  if (_supabaseReady && window.supabaseClient) {
+    try { await sb().auth.signOut(); } catch (e) {}
+  }
   user = null; userProfile = null; cartItems = []; cartCount = 0;
+  localStorage.removeItem('th_user');
   updateAvatarUI(); updateCartBadge(0);
   toast('Logged out. See you next time!');
   switchPage('home', document.getElementById('tnav-home'));
+  progressDone();
+}
+
+function attachAuthListener() {
+  if (!window.supabaseClient) return;
+  window.supabaseClient.auth.onAuthStateChange(function(event, session) {
+    if (event === 'SIGNED_IN' && session && session.user) {
+      user = session.user;
+      window.supabaseClient.from('profiles').select('*').eq('id', session.user.id).single().then(function(r) {
+        userProfile = r.data;
+        updateAvatarUI();
+        loadCart();
+      }).catch(function() {});
+    } else if (event === 'SIGNED_OUT') {
+      user = null; userProfile = null; cartItems = []; cartCount = 0;
+      updateAvatarUI(); updateCartBadge(0);
+    }
+  });
 }
 
 var MOON_SVG = '<svg id="darkIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
@@ -1360,59 +1516,43 @@ function hideSplash() {
   if (el) el.classList.add('out');
 }
 
-function attachAuthListener() {
-  if (!window.supabaseClient) return;
-  window.supabaseClient.auth.onAuthStateChange(function(event, session) {
-    if (event === 'SIGNED_IN' && session && session.user) {
-      user = session.user;
-      window.supabaseClient.from('profiles').select('*').eq('id', session.user.id).single().then(function(r) {
-        userProfile = r.data;
-        updateAvatarUI();
-        loadCart();
-      }).catch(function() {});
-    } else if (event === 'SIGNED_OUT') {
-      user = null; userProfile = null; cartItems = []; cartCount = 0;
-      updateAvatarUI(); updateCartBadge(0);
-    }
-  });
-}
-
 window.addEventListener('DOMContentLoaded', async function() {
   try {
     initDarkMode();
     setGreeting();
     var splashTimer = setTimeout(hideSplash, 3000);
     if (!window.supabase || !window.supabase.createClient) {
-      console.warn('supabase-js not loaded from CDN - check network tab for jsdelivr.net');
-      clearTimeout(splashTimer);
-      hideSplash();
-      return;
+      console.warn('supabase-js not loaded from CDN - using localStorage fallback');
+    } else {
+      try {
+        await initSupabase();
+      } catch (e) {
+        console.warn('Supabase init threw:', e);
+      }
+      console.log('Supabase status - ready:', _supabaseReady, 'client:', !!window.supabaseClient);
+      if (window.supabaseClient) {
+        try { attachAuthListener(); } catch (e) { console.warn('auth listener:', e); }
+        try {
+          var session = await sb().auth.getSession();
+          console.log('Session check:', session ? 'got response' : 'null', session?.data?.session ? 'has session' : 'no session');
+          if (session && session.data && session.data.session && session.data.session.user) {
+            user = session.data.session.user;
+            console.log('User restored from session:', user.id);
+            try {
+              var pr = await sb().from('profiles').select('*').eq('id', user.id).single();
+              userProfile = pr.data;
+              console.log('Profile loaded:', userProfile ? userProfile.full_name : 'none');
+            } catch (e) { console.warn('Profile load error:', e); }
+            updateAvatarUI();
+          }
+        } catch (e) { console.warn('Session restore error:', e); }
+      }
     }
     try {
-      await initSupabase();
-    } catch (e) {
-      console.warn('Supabase init threw:', e);
-      clearTimeout(splashTimer);
-      hideSplash();
-      return;
-    }
-    if (!window.supabaseClient) {
-      console.warn('supabaseClient is null after init');
-    } else {
-      try { attachAuthListener(); } catch (e) { console.warn('auth listener:', e); }
-      try {
-        var session = await sb().auth.getSession();
-        if (session && session.data && session.data.session && session.data.session.user) {
-          user = session.data.session.user;
-          try {
-            var pr = await sb().from('profiles').select('*').eq('id', user.id).single();
-            userProfile = pr.data;
-          } catch (e) {}
-          updateAvatarUI();
-        }
-        try { await Promise.all([ loadProducts(), loadTicker(), user ? loadCart() : Promise.resolve() ]); } catch (e) { console.warn('Data load error:', e); }
-      } catch (e) { console.warn('Init error:', e); }
-    }
+      loadProducts();
+      loadTicker();
+      if (user) loadCart();
+    } catch (e) { console.warn('Data load error:', e); }
     clearTimeout(splashTimer);
     hideSplash();
   } catch (e) {

@@ -15,9 +15,6 @@ memory.db
 # Secrets
 .env
 .env.*
-**/audit-status.json
-**/swarm-state.json
-**/daemon.pid
 
 # Logs
 *.log
@@ -25,3 +22,13 @@ logs/
 
 # Node
 node_modules/
+
+# Claude
+.claude/
+.claude-flow/
+
+# Swarm
+.swarm/
+
+# OpenCode
+.opencode/
