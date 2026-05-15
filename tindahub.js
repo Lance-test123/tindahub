@@ -686,6 +686,7 @@ async function renderOrdersPage() {
     container.innerHTML = '<div style="padding:24px"><div class="acct-guest" style="padding:60px 20px"><div class="acct-guest-icon-wrap"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="var(--brand-mid)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div><div class="acct-guest-title">No orders yet</div><div class="acct-guest-sub">Login to view and track your orders from Tagbilaran markets.</div><button class="btn-login-big" onclick="openLogin()">Login / Register</button></div></div>';
     return;
   }
+  if (isAdmin()) { renderAdminOrders(); return; }
   try {
     var session = await sb().auth.getSession();
     var uid = session && session.data && session.data.session ? session.data.session.user.id : null;
@@ -1111,6 +1112,124 @@ function updateAvatarUI() {
   if (!el) return;
   if (!user) { el.textContent = 'Guest'; return; }
   el.textContent = userProfile ? userProfile.full_name : (user.email ? user.email.split('@')[0] : 'User');
+  showAdminNav();
+}
+
+function isAdmin() {
+  return userProfile && userProfile.role === 'admin';
+}
+
+function showAdminNav() {
+  var el = document.getElementById('tnav-admin');
+  if (el) el.style.display = isAdmin() ? '' : 'none';
+}
+
+var _allOrdersCache = [];
+
+async function renderAdminOrders() {
+  var container = document.getElementById('ordersContent');
+  if (!isAdmin()) {
+    container.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text-muted)"><p>Access denied.</p></div>';
+    return;
+  }
+  try {
+    var res = await sb().from('orders').select('*, order_items(*), profiles(full_name, email)').order('created_at', { ascending: false });
+    _allOrdersCache = (res.data || []).map(function(o) {
+      var profile = o.profiles || {};
+      var items = (o.order_items || []).map(function(i) { return { name: i.product_name, qty: i.quantity, price: parseFloat(i.price) }; });
+      return {
+        id: o.id,
+        orderLabel: 'TH-' + o.id,
+        date: new Date(o.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        time: new Date(o.created_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
+        customer: profile.full_name || 'Unknown',
+        customerEmail: profile.email || '',
+        status: o.status,
+        items: items,
+        total: parseFloat(o.total),
+        mode: o.mode,
+        notes: o.notes || '',
+        delivery_address: o.delivery_address || ''
+      };
+    });
+  } catch (e) { console.warn('admin orders error:', e); }
+
+  var filters = [
+    {key:'all',label:'All'}, {key:'placed',label:'Placed'},
+    {key:'confirmed',label:'Confirmed'}, {key:'preparing',label:'Preparing'},
+    {key:'ready',label:'Ready'}, {key:'delivered',label:'Delivered'},
+    {key:'cancelled',label:'Cancelled'}
+  ];
+  var filtered = activeOrderFilter === 'all' ? _allOrdersCache : _allOrdersCache.filter(function(o) { return o.status === activeOrderFilter; });
+
+  var fHtml = '';
+  for (var i = 0; i < filters.length; i++) {
+    fHtml += '<button class="ofil-btn' + (filters[i].key === activeOrderFilter ? ' active' : '') + '" onclick="setOrderFilter(\'' + filters[i].key + '\')">' + filters[i].label + '</button>';
+  }
+
+  var oHtml = '';
+  if (!filtered.length) {
+    oHtml = '<div class="empty-state"><span>📋</span><p>No orders yet</p></div>';
+  } else {
+    for (var j = 0; j < filtered.length; j++) oHtml += renderAdminOrderCard(filtered[j]);
+  }
+
+  container.innerHTML = '<div class="orders-page"><div class="admin-header">' +
+    '<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>' +
+    ' <h2 class="ph-title" style="display:inline;vertical-align:middle">Admin — All Orders</h2></div>' +
+    '<span class="admin-count">' + _allOrdersCache.length + ' total</span></div>' +
+    '<div class="orders-filters">' + fHtml + '</div><div class="admin-order-list">' + oHtml + '</div></div>';
+}
+
+function renderAdminOrderCard(o) {
+  var statusColors = { placed:'status-placed', confirmed:'status-confirmed', preparing:'status-preparing', ready:'status-ready', delivered:'status-delivered', cancelled:'status-cancelled' };
+  var statusLabels = { placed:'Placed', confirmed:'Confirmed', preparing:'Preparing', ready:'Ready for Pickup', delivered:'Delivered', cancelled:'Cancelled' };
+
+  var nextStatuses = [];
+  if (o.status === 'placed') nextStatuses = ['confirmed', 'cancelled'];
+  else if (o.status === 'confirmed') nextStatuses = ['preparing', 'cancelled'];
+  else if (o.status === 'preparing') nextStatuses = ['ready', 'cancelled'];
+  else if (o.status === 'ready') nextStatuses = ['delivered', 'cancelled'];
+  else if (o.status === 'delivered') nextStatuses = [];
+  else if (o.status === 'cancelled') nextStatuses = ['placed'];
+
+  var actionsHtml = '';
+  for (var i = 0; i < nextStatuses.length; i++) {
+    var s = nextStatuses[i];
+    var isDanger = s === 'cancelled';
+    actionsHtml += '<button class="admin-action-btn' + (isDanger ? ' danger' : '') + '" onclick="updateOrderStatus(' + o.id + ',\'' + s + '\')">' +
+      statusLabels[s] + '</button>';
+  }
+
+  var itemsHtml = '';
+  for (var j = 0; j < o.items.length; j++) itemsHtml += '<div class="oc-item-chip">' + o.items[j].name + ' x' + o.items[j].qty + '</div>';
+
+  return '<div class="admin-order-card">' +
+    '<div class="admin-oc-top">' +
+    '<div class="admin-oc-id">' + o.orderLabel + '</div>' +
+    '<span class="order-status ' + (statusColors[o.status] || 'status-placed') + '">' + (statusLabels[o.status] || o.status) + '</span></div>' +
+    '<div class="admin-oc-customer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> ' + o.customer + ' <span class="admin-oc-email">' + o.customerEmail + '</span></div>' +
+    '<div class="admin-oc-meta">' + o.date + ' ' + o.time + ' · ' + (o.mode === 'delivery' ? '🚚 Delivery' : '🏪 Pickup') +
+    (o.delivery_address ? ' · 📍 ' + o.delivery_address : '') + '</div>' +
+    (o.notes ? '<div class="admin-oc-notes">📝 ' + o.notes + '</div>' : '') +
+    '<div class="oc-items" style="margin:8px 0">' + itemsHtml + '</div>' +
+    '<div class="admin-oc-footer">' +
+    '<div class="admin-oc-total">₱' + o.total.toFixed(2) + '</div>' +
+    '<div class="admin-oc-actions">' + actionsHtml + '</div></div></div>';
+}
+
+async function updateOrderStatus(orderId, newStatus) {
+  try {
+    var res = await sb().from('orders').update({ status: newStatus, track_step: getTrackStep(newStatus) }).eq('id', orderId);
+    if (res.error) { toast('Error: ' + res.error.message); return; }
+    toast('Order TH-' + orderId + ' updated to ' + newStatus);
+    renderAdminOrders();
+  } catch (e) { toast('Update failed.'); }
+}
+
+function getTrackStep(status) {
+  var map = { placed:1, confirmed:2, preparing:3, ready:4, delivered:5, cancelled:0 };
+  return map[status] || 1;
 }
 
 function openLogin() {

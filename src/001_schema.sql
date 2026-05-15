@@ -1,354 +1,206 @@
-  -- TindaHub Supabase Schema v1.0
-  -- Run this in Supabase SQL Editor (https://supabase.com/dashboard/project/qojnmnplzoybzwhxgryq/sql/new)
+-- TindaHub Supabase Schema
+-- Run this in Supabase SQL Editor
 
-  -- 0. Extensions
-  CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+-- 1. PROFILES (extends auth.users)
+create table if not exists public.profiles (
+  id uuid references auth.users on delete cascade primary key,
+  full_name text not null default '',
+  email text,
+  phone text default '',
+  role text not null default 'buyer' check (role in ('buyer','seller','admin')),
+  created_at timestamptz default now()
+);
+alter table public.profiles enable row level security;
 
-  -- 1. Profiles (extends Supabase Auth users)
-  CREATE TABLE public.profiles (
-    id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-    full_name TEXT NOT NULL,
-    phone TEXT,
-    role TEXT NOT NULL CHECK (role IN ('buyer', 'seller')) DEFAULT 'buyer',
-    avatar_url TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+-- 2. STALLS
+create table if not exists public.stalls (
+  id bigint generated always as identity primary key,
+  name text not null,
+  owner_id uuid references public.profiles(id) on delete set null,
+  area text not null default 'Tagbilaran City',
+  category text not null default 'Fish',
+  created_at timestamptz default now()
+);
+alter table public.stalls enable row level security;
+
+-- 3. PRODUCTS
+create table if not exists public.products (
+  id bigint generated always as identity primary key,
+  name text not null,
+  category text not null,
+  price numeric(10,2) not null default 0,
+  unit text not null default 'kg',
+  stall_id bigint references public.stalls(id) on delete cascade not null,
+  freshness_score integer default 95,
+  stock_qty integer default 50,
+  is_featured boolean default false,
+  rating_avg numeric(3,2) default 4.5,
+  total_reviews integer default 0,
+  created_at timestamptz default now()
+);
+alter table public.products enable row level security;
+
+-- 4. CART ITEMS
+create table if not exists public.cart_items (
+  id bigint generated always as identity primary key,
+  user_id uuid references auth.users on delete cascade not null,
+  product_id bigint references public.products(id) on delete cascade not null,
+  quantity integer not null default 1,
+  created_at timestamptz default now(),
+  unique (user_id, product_id)
+);
+alter table public.cart_items enable row level security;
+
+-- 5. ORDERS
+create table if not exists public.orders (
+  id bigint generated always as identity primary key,
+  user_id uuid references auth.users on delete cascade not null,
+  stall_id bigint references public.stalls(id) on delete set null,
+  mode text not null default 'pickup' check (mode in ('pickup','delivery')),
+  delivery_address text default null,
+  notes text default null,
+  total numeric(10,2) not null default 0,
+  status text not null default 'placed' check (status in ('placed','confirmed','preparing','ready','delivered','cancelled')),
+  track_step integer default 1,
+  created_at timestamptz default now()
+);
+alter table public.orders enable row level security;
+
+-- 6. ORDER ITEMS
+create table if not exists public.order_items (
+  id bigint generated always as identity primary key,
+  order_id bigint references public.orders(id) on delete cascade not null,
+  product_id bigint references public.products(id) on delete set null,
+  product_name text not null,
+  quantity integer not null default 1,
+  price numeric(10,2) not null default 0
+);
+alter table public.order_items enable row level security;
+
+-- 7. REVIEWS
+create table if not exists public.reviews (
+  id bigint generated always as identity primary key,
+  product_id bigint references public.products(id) on delete cascade not null,
+  user_id uuid references auth.users on delete cascade not null,
+  rating integer not null default 5 check (rating between 1 and 5),
+  comment text default '',
+  full_name text default 'Guest',
+  created_at timestamptz default now()
+);
+alter table public.reviews enable row level security;
+
+-- 8. CONVERSATIONS
+create table if not exists public.conversations (
+  id bigint generated always as identity primary key,
+  buyer_id uuid references auth.users on delete cascade not null,
+  seller_id uuid references profiles(id) on delete set null,
+  stall_id bigint references public.stalls(id) on delete set null,
+  created_at timestamptz default now()
+);
+alter table public.conversations enable row level security;
+
+-- 9. MESSAGES
+create table if not exists public.messages (
+  id bigint generated always as identity primary key,
+  conversation_id bigint references public.conversations(id) on delete cascade not null,
+  sender_id uuid references auth.users on delete cascade not null,
+  text text not null default '',
+  created_at timestamptz default now()
+);
+alter table public.messages enable row level security;
+
+-- 10. TICKER MESSAGES
+create table if not exists public.ticker_messages (
+  id bigint generated always as identity primary key,
+  message text not null,
+  is_active boolean default true,
+  created_at timestamptz default now()
+);
+alter table public.ticker_messages enable row level security;
+
+-- RLS POLICIES
+-- Profiles: users read own, admin read all
+create policy "Users can read own profile" on public.profiles for select using (auth.uid() = id);
+create policy "Users can update own profile" on public.profiles for update using (auth.uid() = id);
+create policy "Admin can read all profiles" on public.profiles for select using (
+  exists (select 1 from public.profiles where id = auth.uid() and role = 'admin')
+);
+
+-- Products: public read
+create policy "Anyone can read products" on public.products for select using (true);
+
+-- Stalls: public read
+create policy "Anyone can read stalls" on public.stalls for select using (true);
+
+-- Cart: own only
+create policy "Users manage own cart" on public.cart_items for all using (auth.uid() = user_id);
+
+-- Orders: own or admin
+create policy "Users read own orders" on public.orders for select using (auth.uid() = user_id);
+create policy "Users insert own orders" on public.orders for insert with check (auth.uid() = user_id);
+create policy "Admin read all orders" on public.orders for select using (
+  exists (select 1 from public.profiles where id = auth.uid() and role = 'admin')
+);
+create policy "Admin update all orders" on public.orders for update using (
+  exists (select 1 from public.profiles where id = auth.uid() and role = 'admin')
+);
+
+-- Order items: own via order join
+create policy "Users read own order items" on public.order_items for select using (
+  exists (select 1 from public.orders where orders.id = order_items.order_id and orders.user_id = auth.uid())
+);
+create policy "Users insert own order items" on public.order_items for insert with check (
+  exists (select 1 from public.orders where orders.id = order_items.order_id and orders.user_id = auth.uid())
+);
+create policy "Admin read all order items" on public.order_items for select using (
+  exists (select 1 from public.profiles where id = auth.uid() and role = 'admin')
+);
+
+-- Reviews: anyone read, auth insert
+create policy "Anyone read reviews" on public.reviews for select using (true);
+create policy "Auth insert reviews" on public.reviews for insert with check (auth.uid() = user_id);
+
+-- Conversations: participants
+create policy "Participants read conversations" on public.conversations for select using (
+  auth.uid() = buyer_id
+);
+create policy "Participants insert" on public.conversations for insert with check (auth.uid() = buyer_id);
+
+-- Messages: participant
+create policy "Participants read messages" on public.messages for select using (
+  exists (select 1 from public.conversations where conversations.id = messages.conversation_id and (conversations.buyer_id = auth.uid()))
+);
+create policy "Participants insert messages" on public.messages for insert with check (
+  exists (select 1 from public.conversations where conversations.id = conversation_id and (conversations.buyer_id = auth.uid()))
+);
+
+-- Ticker: public read
+create policy "Anyone read ticker" on public.ticker_messages for select using (true);
+
+-- AUTO-CREATE PROFILE ON SIGNUP
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = public
+as $$
+begin
+  insert into public.profiles (id, full_name, email, role)
+  values (
+    new.id,
+    coalesce(new.raw_user_meta_data ->> 'full_name', split_part(new.email, '@', 1)),
+    new.email,
+    coalesce(new.raw_user_meta_data ->> 'role', 'buyer')
   );
-
-  -- 2. Stalls (sellers only)
-  CREATE TABLE public.stalls (
-    id BIGSERIAL PRIMARY KEY,
-    owner_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
-    name TEXT NOT NULL,
-    description TEXT,
-    area TEXT NOT NULL,
-    image_url TEXT,
-    category TEXT,
-    is_active BOOLEAN NOT NULL DEFAULT true,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-  );
-
-  -- 3. Products
-  CREATE TABLE public.products (
-    id BIGSERIAL PRIMARY KEY,
-    stall_id BIGINT NOT NULL REFERENCES public.stalls(id) ON DELETE CASCADE,
-    name TEXT NOT NULL,
-    category TEXT NOT NULL,
-    price DECIMAL(10,2) NOT NULL,
-    unit TEXT NOT NULL DEFAULT 'kg',
-    freshness_score INT NOT NULL DEFAULT 85 CHECK (freshness_score >= 0 AND freshness_score <= 100),
-    stock_qty INT NOT NULL DEFAULT 0,
-    is_featured BOOLEAN NOT NULL DEFAULT false,
-    image_url TEXT,
-    rating_avg DECIMAL(2,1) NOT NULL DEFAULT 0,
-    total_reviews INT NOT NULL DEFAULT 0,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-  );
-
-  -- 4. Reviews
-  CREATE TABLE public.reviews (
-    id BIGSERIAL PRIMARY KEY,
-    product_id BIGINT NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
-    user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-    rating INT NOT NULL CHECK (rating >= 1 AND rating <= 5),
-    comment TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-  );
-
-  -- 5. Cart items
-  CREATE TABLE public.cart_items (
-    id BIGSERIAL PRIMARY KEY,
-    user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-    product_id BIGINT NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
-    quantity INT NOT NULL DEFAULT 1 CHECK (quantity > 0),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    UNIQUE(user_id, product_id)
-  );
-
-  -- 6. Orders
-  CREATE TABLE public.orders (
-    id BIGSERIAL PRIMARY KEY,
-    user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-    stall_id BIGINT REFERENCES public.stalls(id) ON DELETE SET NULL,
-    status TEXT NOT NULL CHECK (status IN ('placed','confirmed','preparing','ready','delivered','cancelled')) DEFAULT 'placed',
-    mode TEXT NOT NULL CHECK (mode IN ('pickup', 'delivery')) DEFAULT 'pickup',
-    delivery_address TEXT,
-    notes TEXT,
-    total DECIMAL(10,2) NOT NULL,
-    track_step INT NOT NULL DEFAULT 1,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-  );
-
-  -- 7. Order items
-  CREATE TABLE public.order_items (
-    id BIGSERIAL PRIMARY KEY,
-    order_id BIGINT NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
-    product_id BIGINT REFERENCES public.products(id) ON DELETE SET NULL,
-    product_name TEXT NOT NULL,
-    quantity INT NOT NULL CHECK (quantity > 0),
-    price DECIMAL(10,2) NOT NULL
-  );
-
-  -- 8. Conversations
-  CREATE TABLE public.conversations (
-    id BIGSERIAL PRIMARY KEY,
-    buyer_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
-    seller_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-    stall_id BIGINT REFERENCES public.stalls(id) ON DELETE SET NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-  );
-
-  -- 9. Messages
-  CREATE TABLE public.messages (
-    id BIGSERIAL PRIMARY KEY,
-    conversation_id BIGINT NOT NULL REFERENCES public.conversations(id) ON DELETE CASCADE,
-    sender_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-    text TEXT NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-  );
-
-  -- 10. Markets (reference data)
-  CREATE TABLE public.markets (
-    id BIGSERIAL PRIMARY KEY,
-    name TEXT NOT NULL,
-    address TEXT,
-    area TEXT NOT NULL,
-    lat DECIMAL(10,7),
-    lng DECIMAL(10,7),
-    type TEXT,
-    stalls INT,
-    distance TEXT,
-    image_url TEXT,
-    accent TEXT,
-    description TEXT,
-    badge TEXT
-  );
-
-  -- 11. Ticker messages
-  CREATE TABLE public.ticker_messages (
-    id BIGSERIAL PRIMARY KEY,
-    message TEXT NOT NULL,
-    is_active BOOLEAN NOT NULL DEFAULT true
-  );
-
-  -- ============================================
-  -- TRIGGER: auto-update updated_at on profiles
-  -- ============================================
-  CREATE OR REPLACE FUNCTION public.handle_updated_at()
-  RETURNS TRIGGER AS $$
-  BEGIN
-    NEW.updated_at = now();
-    RETURN NEW;
-  END;
-  $$ LANGUAGE plpgsql;
-
-  CREATE TRIGGER set_profiles_updated_at
-    BEFORE UPDATE ON public.profiles
-    FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
-
-  -- ============================================
-  -- TRIGGER: recalc product rating_avg on review INSERT
-  -- ============================================
-  CREATE OR REPLACE FUNCTION public.recalc_product_rating()
-  RETURNS TRIGGER AS $$
-  BEGIN
-    UPDATE public.products
-    SET rating_avg = (
-      SELECT COALESCE(ROUND(AVG(rating)::numeric, 1), 0)
-      FROM public.reviews
-      WHERE product_id = COALESCE(NEW.product_id, OLD.product_id)
-    ),
-    total_reviews = (
-      SELECT COUNT(*) FROM public.reviews
-      WHERE product_id = COALESCE(NEW.product_id, OLD.product_id)
-    )
-    WHERE id = COALESCE(NEW.product_id, OLD.product_id);
-    RETURN NULL;
-  END;
-  $$ LANGUAGE plpgsql;
-
-  CREATE TRIGGER recalc_rating_after_review
-    AFTER INSERT OR DELETE ON public.reviews
-    FOR EACH ROW EXECUTE FUNCTION public.recalc_product_rating();
-
-  -- ============================================
-  -- ROW LEVEL SECURITY
-  -- ============================================
-  ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
-  ALTER TABLE public.stalls ENABLE ROW LEVEL SECURITY;
-  ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
-  ALTER TABLE public.reviews ENABLE ROW LEVEL SECURITY;
-  ALTER TABLE public.cart_items ENABLE ROW LEVEL SECURITY;
-  ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
-  ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
-  ALTER TABLE public.conversations ENABLE ROW LEVEL SECURITY;
-  ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
-  ALTER TABLE public.markets ENABLE ROW LEVEL SECURITY;
-  ALTER TABLE public.ticker_messages ENABLE ROW LEVEL SECURITY;
-
-  -- Profiles: anyone can read, user can insert/update own
-  CREATE POLICY "Profiles are publicly readable"
-    ON public.profiles FOR SELECT USING (true);
-
-  CREATE POLICY "Users can insert own profile"
-    ON public.profiles FOR INSERT WITH CHECK (auth.uid() = id);
-
-  CREATE POLICY "Users can update own profile"
-    ON public.profiles FOR UPDATE USING (auth.uid() = id);
-
-  -- Stalls: anyone can read, owner can manage
-  CREATE POLICY "Stalls are publicly readable"
-    ON public.stalls FOR SELECT USING (true);
-
-  CREATE POLICY "Sellers can create stalls"
-    ON public.stalls FOR INSERT WITH CHECK (auth.uid() = owner_id);
-
-  CREATE POLICY "Sellers can update own stalls"
-    ON public.stalls FOR UPDATE USING (auth.uid() = owner_id);
-
-  CREATE POLICY "Sellers can delete own stalls"
-    ON public.stalls FOR DELETE USING (auth.uid() = owner_id);
-
-  -- Products: anyone can read, stall owner can manage
-  CREATE POLICY "Products are publicly readable"
-    ON public.products FOR SELECT USING (true);
-
-  CREATE POLICY "Stall owners can insert products"
-    ON public.products FOR INSERT WITH CHECK (
-      EXISTS (SELECT 1 FROM public.stalls WHERE id = stall_id AND owner_id = auth.uid())
-    );
-
-  CREATE POLICY "Stall owners can update products"
-    ON public.products FOR UPDATE USING (
-      EXISTS (SELECT 1 FROM public.stalls WHERE id = stall_id AND owner_id = auth.uid())
-    );
-
-  CREATE POLICY "Stall owners can delete products"
-    ON public.products FOR DELETE USING (
-      EXISTS (SELECT 1 FROM public.stalls WHERE id = stall_id AND owner_id = auth.uid())
-    );
-
-  -- Reviews: anyone can read, logged-in users can insert own
-  CREATE POLICY "Reviews are publicly readable"
-    ON public.reviews FOR SELECT USING (true);
-
-  CREATE POLICY "Users can insert own reviews"
-    ON public.reviews FOR INSERT WITH CHECK (auth.uid() = user_id);
-
-  CREATE POLICY "Users can update own reviews"
-    ON public.reviews FOR UPDATE USING (auth.uid() = user_id);
-
-  -- Cart: user can only see/manage own cart
-  CREATE POLICY "Users can view own cart"
-    ON public.cart_items FOR SELECT USING (auth.uid() = user_id);
-
-  CREATE POLICY "Users can add to own cart"
-    ON public.cart_items FOR INSERT WITH CHECK (auth.uid() = user_id);
-
-  CREATE POLICY "Users can update own cart"
-    ON public.cart_items FOR UPDATE USING (auth.uid() = user_id);
-
-  CREATE POLICY "Users can delete from own cart"
-    ON public.cart_items FOR DELETE USING (auth.uid() = user_id);
-
-  -- Orders: buyer can manage own, seller can see orders for their stall
-  CREATE POLICY "Buyers can view own orders"
-    ON public.orders FOR SELECT USING (
-      auth.uid() = user_id
-      OR EXISTS (SELECT 1 FROM public.stalls WHERE id = stall_id AND owner_id = auth.uid())
-    );
-
-  CREATE POLICY "Buyers can create orders"
-    ON public.orders FOR INSERT WITH CHECK (auth.uid() = user_id);
-
-  CREATE POLICY "Sellers can update orders for their stall"
-    ON public.orders FOR UPDATE USING (
-      EXISTS (SELECT 1 FROM public.stalls WHERE id = stall_id AND owner_id = auth.uid())
-    );
-
-  -- Order items: visible to order owner or stall seller
-  CREATE POLICY "Order items visible to buyer or seller"
-    ON public.order_items FOR SELECT USING (
-      EXISTS (SELECT 1 FROM public.orders o
-        WHERE o.id = order_id AND (o.user_id = auth.uid()
-          OR EXISTS (SELECT 1 FROM public.stalls WHERE id = o.stall_id AND owner_id = auth.uid())
-        ))
-    );
-
-  CREATE POLICY "Buyers can create order items"
-    ON public.order_items FOR INSERT WITH CHECK (
-      EXISTS (SELECT 1 FROM public.orders WHERE id = order_id AND user_id = auth.uid())
-    );
-
-  -- Conversations: participants only
-  CREATE POLICY "Participants can view conversations"
-    ON public.conversations FOR SELECT USING (
-      auth.uid() = buyer_id OR auth.uid() = seller_id
-    );
-
-  CREATE POLICY "Users can create conversations"
-    ON public.conversations FOR INSERT WITH CHECK (
-      auth.uid() = buyer_id OR auth.uid() = seller_id
-    );
-
-  -- Messages: visible to conversation participants, sendable by participants
-  CREATE POLICY "Participants can view messages"
-    ON public.messages FOR SELECT USING (
-      EXISTS (SELECT 1 FROM public.conversations
-        WHERE id = conversation_id AND (buyer_id = auth.uid() OR seller_id = auth.uid()))
-    );
-
-  CREATE POLICY "Participants can send messages"
-    ON public.messages FOR INSERT WITH CHECK (
-      auth.uid() = sender_id
-      AND EXISTS (SELECT 1 FROM public.conversations
-        WHERE id = conversation_id AND (buyer_id = auth.uid() OR seller_id = auth.uid()))
-    );
-
-  -- Markets: publicly readable
-  CREATE POLICY "Markets are publicly readable"
-    ON public.markets FOR SELECT USING (true);
-
-  -- Ticker: publicly readable
-  CREATE POLICY "Ticker is publicly readable"
-    ON public.ticker_messages FOR SELECT USING (true);
-
-  -- ============================================
-  -- Enable realtime for chat
-  -- ============================================
-  ALTER PUBLICATION supabase_realtime ADD TABLE public.messages;
-  ALTER PUBLICATION supabase_realtime ADD TABLE public.conversations;
-
-  -- ============================================
-  -- Helper: auto-create profile on signup
-  -- ============================================
-  CREATE OR REPLACE FUNCTION public.handle_new_user()
-  RETURNS TRIGGER AS $$
-  BEGIN
-    INSERT INTO public.profiles (id, full_name, role)
-    VALUES (
-      NEW.id,
-      COALESCE(NEW.raw_user_meta_data ->> 'full_name', split_part(NEW.email, '@', 1)),
-      COALESCE(NEW.raw_user_meta_data ->> 'role', 'buyer')
-    );
-    RETURN NEW;
-  END;
-  $$ LANGUAGE plpgsql SECURITY DEFINER;
-
-CREATE OR REPLACE TRIGGER on_auth_user_created
-  AFTER INSERT ON auth.users
-  FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
-
--- ============================================
--- ENABLE REALTIME FOR CHAT (idempotent)
--- ============================================
-DO $$ BEGIN
-  ALTER PUBLICATION supabase_realtime DROP TABLE public.messages;
-EXCEPTION WHEN OTHERS THEN END;
+  return new;
+end;
 $$;
-DO $$ BEGIN
-  ALTER PUBLICATION supabase_realtime DROP TABLE public.conversations;
-EXCEPTION WHEN OTHERS THEN END;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- ADMIN CHECK FUNCTION (safe for RLS)
+create or replace function public.is_admin()
+returns boolean language sql stable
+as $$
+  select exists (select 1 from public.profiles where id = auth.uid() and role = 'admin');
 $$;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.messages;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.conversations;
